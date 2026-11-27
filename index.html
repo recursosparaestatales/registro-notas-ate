@@ -132,7 +132,7 @@
 
     <!-- SECCIÓN 2: CONSULTA DE DATOS -->
     <div id="sec-consultar" class="bg-white p-6 md:p-8 rounded-xl shadow-md hidden border-t-4 border-green-600">
-      <div class="flex justify-between items-center mb-6">
+      <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-3">
         <h2 class="text-xl font-bold text-gray-950">🔍 Consultar y Editar Registros</h2>
         <div class="flex gap-2">
           <button onclick="window.print()" class="no-print bg-primary-custom text-white px-4 py-2 rounded-lg text-sm hover:opacity-90 font-semibold transition flex items-center gap-2">
@@ -150,14 +150,14 @@
         <table class="w-full border-collapse border border-gray-300 text-sm">
           <thead>
             <tr class="bg-soft-custom text-gray-900 text-left">
-              <th class="border border-gray-300 p-3">Ministerio</th>
-              <th class="border border-gray-300 p-3">Ticket</th>
-              <th class="border border-gray-300 p-3">Expediente</th>
-              <th class="border border-gray-300 p-3">Fecha present.</th>
-              <th class="border border-gray-300 p-3">Tema / Obs</th>
-              <th class="border border-gray-300 p-3">Etiquetas</th>
-              <th class="border border-gray-300 p-3 text-center">Documento</th>
-              <th class="no-print border border-gray-300 p-3 text-center">Acción</th>
+              <th class="border border-gray-300 p-2 md:p-3">Ministerio</th>
+              <th class="border border-gray-300 p-2 md:p-3">Ticket</th>
+              <th class="border border-gray-300 p-2 md:p-3">Expediente</th>
+              <th class="border border-gray-300 p-2 md:p-3">Fecha present.</th>
+              <th class="border border-gray-300 p-2 md:p-3">Tema / Obs</th>
+              <th class="border border-gray-300 p-2 md:p-3">Etiquetas</th>
+              <th class="border border-gray-300 p-2 md:p-3 text-center">Documento</th>
+              <th class="no-print border border-gray-300 p-2 md:p-3 text-center">Acción</th>
             </tr>
           </thead>
           <tbody id="cuerpoTabla">
@@ -171,7 +171,7 @@
 
   <script>
     const CONTRASEÑA_CORRECTA = "BELGRANO1358#"; 
-    const API_URL = "https://script.google.com/macros/s/AKfycbzSG6DJrcd2nqH382oZAYSct-I-jLst6M5kmDfbGhe_pnxzKVuUx96UE0utkYFwk1be/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbzMcLCbJTA-nHoCt7rzvrRgvowAuR_eU3LHBpFHf5vCQ1NQpz5r0w7aFaJu8NMEEmHO/exec";
 
     let modoEdicion = false; 
     let filaSeleccionada = null;
@@ -187,13 +187,11 @@
       return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
 
-    // Devuelve "yyyy-mm-dd" a partir de lo que llegue de la planilla
     function fechaISO(v) {
       const m = String(v ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/);
       return m ? m[0] : '';
     }
 
-    // Muestra "dd/mm/aaaa"
     function fechaLinda(v) {
       const iso = fechaISO(v);
       if (!iso) return esc(v);
@@ -292,14 +290,14 @@
 
           tabla.innerHTML += `
             <tr class="hover:bg-gray-50">
-              <td class="border border-gray-300 p-3">${esc(row['MINISTERIO'])}</td>
-              <td class="border border-gray-300 p-3 font-semibold">${esc(row['TICKET'])}</td>
-              <td class="border border-gray-300 p-3 font-mono text-xs">${esc(row['EXPEDIENTE'])}</td>
-              <td class="border border-gray-300 p-3 whitespace-nowrap">${fechaLinda(row['FECHA_PRESENTACION'])}</td>
-              <td class="border border-gray-300 p-3">${esc(row['TEMA/OBS'])}</td>
-              <td class="border border-gray-300 p-3">${esc(row['ETIQUETAS'])}</td>
-              <td class="border border-gray-300 p-3 text-center">${celdaLink}</td>
-              <td class="no-print border border-gray-300 p-3 text-center">
+              <td class="border border-gray-300 p-2 md:p-3">${esc(row['MINISTERIO'])}</td>
+              <td class="border border-gray-300 p-2 md:p-3 font-semibold">${esc(row['TICKET'])}</td>
+              <td class="border border-gray-300 p-2 md:p-3 font-mono text-xs">${esc(row['EXPEDIENTE'])}</td>
+              <td class="border border-gray-300 p-2 md:p-3 whitespace-nowrap">${fechaLinda(row['FECHA_PRESENTACION'])}</td>
+              <td class="border border-gray-300 p-2 md:p-3">${esc(row['TEMA/OBS'])}</td>
+              <td class="border border-gray-300 p-2 md:p-3">${esc(row['ETIQUETAS'])}</td>
+              <td class="border border-gray-300 p-2 md:p-3 text-center">${celdaLink}</td>
+              <td class="no-print border border-gray-300 p-2 md:p-3 text-center">
                 <button onclick="prepararEdicion(${i})" class="bg-blue-600 text-white px-3 py-1 rounded text-xs hover:bg-blue-700 font-semibold">
                   ✏️ Modificar
                 </button>
@@ -315,7 +313,11 @@
 
     document.getElementById('formNota').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const btnGuardar = document.getElementById('btnGuardar');
       const msg = document.getElementById('mensaje');
+
+      btnGuardar.disabled = true;
+      btnGuardar.classList.add('opacity-50', 'cursor-not-allowed');
       msg.innerText = modoEdicion ? "Actualizando..." : "Guardando...";
       msg.className = "mt-4 text-center font-semibold text-green-700";
 
@@ -332,12 +334,17 @@
       };
 
       try {
-        await fetch(API_URL, {
+        const res = await fetch(API_URL, {
           method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
+
+        const resultado = await res.json();
+
+        if (resultado.status === 'error') {
+          throw new Error(resultado.message || "Error interno en Apps Script");
+        }
 
         if (modoEdicion) {
           msg.innerText = "✅ ¡Registro actualizado con éxito! Volviendo...";
@@ -354,8 +361,11 @@
         }
 
       } catch (err) {
-        msg.innerText = "❌ Error al procesar los datos";
+        msg.innerText = "❌ Error al guardar: " + err.message;
         msg.className = "mt-4 text-center font-semibold text-red-600";
+      } finally {
+        btnGuardar.disabled = false;
+        btnGuardar.classList.remove('opacity-50', 'cursor-not-allowed');
       }
     });
 
