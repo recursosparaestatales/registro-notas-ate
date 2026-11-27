@@ -55,7 +55,7 @@
   </div>
 
   <!-- APLICACIÓN PRINCIPAL -->
-  <div id="app-principal" class="max-w-4xl mx-auto hidden">
+  <div id="app-principal" class="max-w-6xl mx-auto hidden">
     
     <div class="flex flex-col md:flex-row justify-between items-center mb-6 bg-white p-4 rounded-xl shadow-sm border-l-8 border-primary-custom gap-4">
       <div class="flex items-center space-x-4">
@@ -71,7 +71,7 @@
     </div>
 
     <!-- MENÚ PRINCIPAL -->
-    <div id="sec-menu" class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+    <div id="sec-menu" class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 max-w-4xl mx-auto">
       <div onclick="prepararNuevoRegistro()" class="bg-white p-8 rounded-xl shadow-md hover:shadow-xl cursor-pointer border-t-8 border-primary-custom transition text-center group">
         <div class="text-4xl mb-3 group-hover:scale-110 transition transform">➕</div>
         <h2 class="text-xl font-bold text-gray-900 mb-2">Ingresar Datos</h2>
@@ -86,7 +86,7 @@
     </div>
 
     <!-- SECCIÓN 1: FORMULARIO DE INGRESO / EDICIÓN -->
-    <div id="sec-ingresar" class="bg-white p-6 md:p-8 rounded-xl shadow-md hidden border-t-4 border-primary-custom">
+    <div id="sec-ingresar" class="bg-white p-6 md:p-8 rounded-xl shadow-md hidden border-t-4 border-primary-custom max-w-4xl mx-auto">
       <div class="flex justify-between items-center mb-6">
         <h2 id="tituloFormulario" class="text-xl font-bold text-gray-900">➕ Nuevo Registro de Nota</h2>
         <button onclick="mostrarSeccion('menu')" class="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg text-sm hover:bg-gray-200 font-medium transition">
@@ -108,8 +108,16 @@
           <input type="text" id="expediente" placeholder="EX-2025-..." class="w-full border border-gray-300 p-3 rounded-lg mt-1 focus:ring-2 focus:ring-green-500 outline-none">
         </div>
         <div>
+          <label class="block text-sm font-semibold text-gray-700">Fecha de presentación</label>
+          <input type="date" id="fechaPresentacion" class="w-full border border-gray-300 p-3 rounded-lg mt-1 focus:ring-2 focus:ring-green-500 outline-none">
+        </div>
+        <div>
           <label class="block text-sm font-semibold text-gray-700">Tema / Observación</label>
           <textarea id="tema" class="w-full border border-gray-300 p-3 rounded-lg mt-1 focus:ring-2 focus:ring-green-500 outline-none" rows="3"></textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-gray-700">Enlace al documento</label>
+          <input type="url" id="enlace" placeholder="Pegá aquí el enlace del archivo compartido (https://...)" class="w-full border border-gray-300 p-3 rounded-lg mt-1 focus:ring-2 focus:ring-green-500 outline-none">
         </div>
         <div>
           <label class="block text-sm font-semibold text-gray-700">Etiquetas</label>
@@ -145,13 +153,15 @@
               <th class="border border-gray-300 p-3">Ministerio</th>
               <th class="border border-gray-300 p-3">Ticket</th>
               <th class="border border-gray-300 p-3">Expediente</th>
+              <th class="border border-gray-300 p-3">Fecha present.</th>
               <th class="border border-gray-300 p-3">Tema / Obs</th>
               <th class="border border-gray-300 p-3">Etiquetas</th>
+              <th class="border border-gray-300 p-3 text-center">Documento</th>
               <th class="no-print border border-gray-300 p-3 text-center">Acción</th>
             </tr>
           </thead>
           <tbody id="cuerpoTabla">
-            <tr><td colspan="6" class="text-center p-6 text-gray-500">Cargando datos...</td></tr>
+            <tr><td colspan="8" class="text-center p-6 text-gray-500">Cargando datos...</td></tr>
           </tbody>
         </table>
       </div>
@@ -165,12 +175,36 @@
 
     let modoEdicion = false; 
     let filaSeleccionada = null;
+    let registros = [];
 
     window.onload = function() {
       if (sessionStorage.getItem("sesion_autorizada") === "true") {
         mostrarApp();
       }
     };
+
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    // Devuelve "yyyy-mm-dd" a partir de lo que llegue de la planilla
+    function fechaISO(v) {
+      const m = String(v ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? m[0] : '';
+    }
+
+    // Muestra "dd/mm/aaaa"
+    function fechaLinda(v) {
+      const iso = fechaISO(v);
+      if (!iso) return esc(v);
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function enlaceSeguro(v) {
+      const s = String(v ?? '').trim();
+      return /^https?:\/\//i.test(s) ? s : '';
+    }
 
     function togglePassword() {
       const inputPass = document.getElementById('inputPassword');
@@ -223,17 +257,20 @@
       mostrarSeccion('ingresar');
     }
 
-    function prepararEdicion(rowIndex, ministerio, ticket, expediente, tema, etiquetas) {
+    function prepararEdicion(i) {
+      const r = registros[i];
       modoEdicion = true;
-      filaSeleccionada = rowIndex;
+      filaSeleccionada = r['rowIndex'] || '';
       document.getElementById('tituloFormulario').innerText = "✏️ Modificar Registro";
       document.getElementById('btnGuardar').innerText = "Actualizar Registro";
       
-      document.getElementById('ministerio').value = ministerio;
-      document.getElementById('ticket').value = ticket;
-      document.getElementById('expediente').value = expediente;
-      document.getElementById('tema').value = tema;
-      document.getElementById('etiquetas').value = etiquetas;
+      document.getElementById('ministerio').value = r['MINISTERIO'] || '';
+      document.getElementById('ticket').value = r['TICKET'] || '';
+      document.getElementById('expediente').value = r['EXPEDIENTE'] || '';
+      document.getElementById('fechaPresentacion').value = fechaISO(r['FECHA_PRESENTACION']);
+      document.getElementById('tema').value = r['TEMA/OBS'] || '';
+      document.getElementById('enlace').value = r['ENLACE'] || '';
+      document.getElementById('etiquetas').value = r['ETIQUETAS'] || '';
       
       document.getElementById('mensaje').innerText = "";
       mostrarSeccion('ingresar');
@@ -241,28 +278,29 @@
 
     async function cargarDatos() {
       const tabla = document.getElementById('cuerpoTabla');
-      tabla.innerHTML = '<tr><td colspan="6" class="text-center p-6 text-gray-500">Cargando registros...</td></tr>';
+      tabla.innerHTML = '<tr><td colspan="8" class="text-center p-6 text-gray-500">Cargando registros...</td></tr>';
       try {
         const res = await fetch(API_URL);
         const data = await res.json();
+        registros = data.reverse();
         tabla.innerHTML = '';
-        data.reverse().forEach(row => {
-          const rIndex = row['rowIndex'] || '';
-          const min = row['MINISTERIO'] || '';
-          const tic = row['TICKET'] || '';
-          const exp = row['EXPEDIENTE'] || '';
-          const tem = row['TEMA/OBS'] || '';
-          const eti = row['ETIQUETAS'] || '';
+        registros.forEach((row, i) => {
+          const link = enlaceSeguro(row['ENLACE']);
+          const celdaLink = link
+            ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="inline-block bg-primary-custom text-white px-3 py-1 rounded text-xs font-semibold hover:opacity-90">📄 Ver documento</a>`
+            : '<span class="text-gray-400">—</span>';
 
           tabla.innerHTML += `
             <tr class="hover:bg-gray-50">
-              <td class="border border-gray-300 p-3">${min}</td>
-              <td class="border border-gray-300 p-3 font-semibold">${tic}</td>
-              <td class="border border-gray-300 p-3 font-mono text-xs">${exp}</td>
-              <td class="border border-gray-300 p-3">${tem}</td>
-              <td class="border border-gray-300 p-3">${eti}</td>
+              <td class="border border-gray-300 p-3">${esc(row['MINISTERIO'])}</td>
+              <td class="border border-gray-300 p-3 font-semibold">${esc(row['TICKET'])}</td>
+              <td class="border border-gray-300 p-3 font-mono text-xs">${esc(row['EXPEDIENTE'])}</td>
+              <td class="border border-gray-300 p-3 whitespace-nowrap">${fechaLinda(row['FECHA_PRESENTACION'])}</td>
+              <td class="border border-gray-300 p-3">${esc(row['TEMA/OBS'])}</td>
+              <td class="border border-gray-300 p-3">${esc(row['ETIQUETAS'])}</td>
+              <td class="border border-gray-300 p-3 text-center">${celdaLink}</td>
               <td class="no-print border border-gray-300 p-3 text-center">
-                <button onclick="prepararEdicion('${rIndex}', '${min.replace(/'/g, "")}', '${tic}', '${exp.replace(/'/g, "")}', '${tem.replace(/'/g, "").replace(/\n/g, " ")}', '${eti.replace(/'/g, "")}')" class="bg-blue-600 text-white px-3 py-1 rounded text-xs hover:bg-blue-700 font-semibold">
+                <button onclick="prepararEdicion(${i})" class="bg-blue-600 text-white px-3 py-1 rounded text-xs hover:bg-blue-700 font-semibold">
                   ✏️ Modificar
                 </button>
               </td>
@@ -271,7 +309,7 @@
         });
         filtrarTabla();
       } catch (err) {
-        tabla.innerHTML = '<tr><td colspan="6" class="text-center p-6 text-red-600">Error al cargar datos</td></tr>';
+        tabla.innerHTML = '<tr><td colspan="8" class="text-center p-6 text-red-600">Error al cargar datos</td></tr>';
       }
     }
 
@@ -287,7 +325,9 @@
         ministerio: document.getElementById('ministerio').value,
         ticket: document.getElementById('ticket').value,
         expediente: document.getElementById('expediente').value,
+        fechaPresentacion: document.getElementById('fechaPresentacion').value,
         tema: document.getElementById('tema').value,
+        enlace: document.getElementById('enlace').value.trim(),
         etiquetas: document.getElementById('etiquetas').value
       };
 
