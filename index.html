@@ -237,7 +237,9 @@
         const res = await pedir({ action: 'list' });
         if (res.status === 'ok') {
           // Dejamos la lista lista para que "Consultar" aparezca al instante
-          sessionStorage.setItem('registros_cache', JSON.stringify(res.registros.slice().reverse()));
+          try {
+            sessionStorage.setItem('registros_cache', JSON.stringify(res.registros.slice().reverse()));
+          } catch (e) {}
           mostrarApp();
         } else {
           sessionStorage.removeItem('clave');
@@ -385,9 +387,11 @@
 
         if (resultado.status === 'unauthorized') { cerrarSesion(); return; }
 
-        if (resultado.status !== 'success' && resultado.status !== 'updated') {
+       if (resultado.status !== 'success' && resultado.status !== 'updated') {
           throw new Error(resultado.message || "Error interno en Apps Script");
         }
+
+        sessionStorage.removeItem('registros_cache');
 
         if (modoEdicion) {
           msg.innerText = "✅ ¡Registro actualizado con éxito! Volviendo...";
